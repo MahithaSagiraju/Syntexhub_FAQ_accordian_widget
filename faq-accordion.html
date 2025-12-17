@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beautiful FAQ Accordion</title>
+
+  <style>
+    /* Design tokens (dark theme) */
+    :root{
+      --bg: #071026;
+      --card: #0f1724;
+      --accent: linear-gradient(90deg,#7c5cff,#00c6ff);
+      --accent-color: #7c5cff;
+      --primary: #7c5cff;
+      --text: #e6f0ff;
+      --muted: #9fb0c8;
+      --radius: 14px;
+      --ease: 320ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:40px;
+      /* layered, decorative background with subtle animated blobs */
+      background:
+        radial-gradient(600px 400px at 10% 10%, rgba(124,92,255,0.08), transparent 18%),
+        radial-gradient(500px 360px at 90% 80%, rgba(0,198,255,0.06), transparent 16%),
+        linear-gradient(180deg, var(--bg), #031024 260px);
+      background-attachment: fixed;
+      overflow-x:hidden;
+      position:relative;
+    }
+
+    /* soft floating blobs using pseudo-elements for a premium look */
+    body::before,
+    body::after{
+      content: "";
+      position: fixed;
+      pointer-events: none;
+      filter: blur(80px);
+      opacity: 0.16;
+      z-index: 0;
+      transform: translate3d(0,0,0);
+    }
+    body::before{
+      width: 680px;
+      height: 520px;
+      left: -160px;
+      top: -140px;
+      background: radial-gradient(circle at 30% 30%, rgba(124,92,255,0.95), rgba(0,198,255,0.6) 40%, transparent 60%);
+      animation: floatSlow 10s ease-in-out infinite alternate;
+      mix-blend-mode: screen;
+      opacity: 0.14;
+    }
+    body::after{
+      width: 520px;
+      height: 420px;
+      right: -120px;
+      bottom: -100px;
+      background: radial-gradient(circle at 70% 70%, rgba(0,198,255,0.9), rgba(124,92,255,0.5) 45%, transparent 65%);
+      animation: floatSlow 12s ease-in-out infinite alternate-reverse;
+      mix-blend-mode: screen;
+      opacity: 0.12;
+    }
+    @keyframes floatSlow{
+      from{ transform: translateY(0) scale(1) }
+      to{ transform: translateY(18px) scale(1.02) }
+    }
+
+    .wrap{
+      max-width:1024px;
+      margin:0 auto;
+      padding:24px;
+      position:relative;
+      z-index:1; /* ensure content sits above decorative blobs */
+    }
+
+    .hero{
+      background: linear-gradient(90deg, rgba(124,92,255,0.08), rgba(0,198,255,0.04));
+      border-radius:12px;
+      padding:18px 20px;
+      display:flex;
+      align-items:center;
+      gap:16px;
+      margin-bottom:20px;
+      box-shadow:0 10px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .badge{
+      background: linear-gradient(90deg,#7c5cff,#00c6ff);
+      color:white;
+      padding:10px 14px;
+      border-radius:10px;
+      font-weight:700;
+      box-shadow:0 8px 26px rgba(124,92,255,0.12);
+    }
+    .hero h1{
+      margin:0;
+      font-size:1.5rem;
+      letter-spacing:-0.2px;
+      color:var(--text);
+    }
+    .hero p{margin:4px 0 0;color:var(--muted)}
+
+    .accordion{
+      margin-top:8px;
+      background:var(--card);
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:0 18px 50px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+
+    .accordion__list{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:0;
+    }
+
+    /* Two-column layout on larger screens */
+    @media(min-width:900px){
+      .accordion__list{
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .accordion__item{
+      padding:0;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      display:flex;
+      flex-direction:column;
+      transition:background var(--ease);
+      background:transparent;
+    }
+    .accordion__item:nth-child(odd){background:linear-gradient(180deg, rgba(124,92,255,0.02), transparent)}
+
+    .accordion__header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 18px;
+      cursor:pointer;
+      gap:12px;
+      transition:background var(--ease), transform var(--ease);
+      color:var(--text);
+    }
+    .accordion__header:hover{background:linear-gradient(90deg, rgba(124,92,255,0.04), rgba(0,198,255,0.02))}
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .title .q{
+      font-weight:700;
+      font-size:1rem;
+      color:var(--text);
+    }
+    .title .meta{
+      font-size:0.9rem;
+      color:var(--muted);
+      font-weight:500;
+    }
+
+    /* Decorative gradient bar on left */
+    .accent-bar{
+      width:6px;
+      height:48px;
+      border-radius:6px;
+      background:var(--accent);
+      flex-shrink:0;
+      transform-origin:center;
+      transition:transform var(--ease), opacity var(--ease);
+      opacity:0.95;
+    }
+
+    .accordion__item.open .accent-bar{
+      transform:scaleY(1.08);
+    }
+
+    .icon{
+      width:44px;
+      height:44px;
+      border-radius:10px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--text);
+      background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      box-shadow: inset 0 -6px 18px rgba(124,92,255,0.04);
+      transition:transform var(--ease), color var(--ease), background var(--ease);
+      font-weight:800;
+      flex-shrink:0;
+    }
+    .accordion__item.open .icon{
+      transform:rotate(180deg);
+      color:var(--accent-color);
+      background:linear-gradient(180deg, rgba(124,92,255,0.12), rgba(0,198,255,0.06));
+    }
+
+    .accordion__panel{
+      overflow:hidden;
+      max-height:0;
+      transition:max-height var(--ease), padding var(--ease);
+      padding:0 18px;
+      background:linear-gradient(180deg, rgba(124,92,255,0.02), transparent 40%);
+    }
+    .accordion__panel-content{
+      padding:14px 0 20px;
+      color:var(--muted);
+      line-height:1.55;
+      font-size:0.97rem;
+    }
+
+    /* subtle entry animation for open panels */
+    .accordion__panel.opening{
+      animation:fadeSlide var(--ease) both;
+    }
+    @keyframes fadeSlide{
+      from{opacity:0; transform:translateY(-6px)}
+      to{opacity:1; transform:translateY(0)}
+    }
+
+    /* focus outlines */
+    .accordion__header:focus{outline:none; box-shadow:0 0 0 6px rgba(124,92,255,0.12); border-radius:6px}
+
+    /* smaller screens */
+    @media(max-width:640px){
+      body{padding:18px}
+      .hero h1{font-size:1.15rem}
+      .accordion__header{padding:14px 12px}
+      .icon{width:36px;height:36px}
+      .accent-bar{height:40px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero" role="banner" aria-hidden="false">
+      <div class="badge">FAQ</div>
+      <div>
+        <h1>Frequently Asked Questions</h1>
+        <p>Helpful answers — click or press Enter/Space to expand a question. Only one opens at a time.</p>
+      </div>
+    </div>
+
+    <section class="accordion" id="faqAccordion" aria-label="Frequently asked questions">
+      <div class="accordion__list" role="list">
+
+        <!-- Reduced to 5 curated items -->
+        <article class="accordion__item" data-index="0" role="listitem">
+          <div class="accordion__header" id="faq-btn-0" role="button" tabindex="0" aria-expanded="false" aria-controls="faq-panel-0">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="accent-bar" aria-hidden="true"></div>
+              <div class="title">
+                <div class="q">What is this widget?</div>
+                <div class="meta">A concise description of the FAQ accordion</div>
+              </div>
+            </div>
+            <div class="icon" aria-hidden="true">＋</div>
+          </div>
+          <div id="faq-panel-0" class="accordion__panel" role="region" aria-labelledby="faq-btn-0">
+            <div class="accordion__panel-content">
+              This is a clean, responsive FAQ accordion built with semantic HTML, elegant CSS, and minimal JavaScript.
+              It focuses on accessibility, smooth animations, and a polished visual style.
+            </div>
+          </div>
+        </article>
+
+        <article class="accordion__item" data-index="1" role="listitem">
+          <div class="accordion__header" id="faq-btn-1" role="button" tabindex="0" aria-expanded="false" aria-controls="faq-panel-1">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="accent-bar" aria-hidden="true"></div>
+              <div class="title">
+                <div class="q">How do I toggle a question?</div>
+                <div class="meta">Support for mouse, touch, and keyboard</div>
+              </div>
+            </div>
+            <div class="icon" aria-hidden="true">＋</div>
+          </div>
+          <div id="faq-panel-1" class="accordion__panel" role="region" aria-labelledby="faq-btn-1">
+            <div class="accordion__panel-content">
+              Click or tap the question header, or press Enter / Space when focused. The script ensures only one
+              question remains open at a time for clarity.
+            </div>
+          </div>
+        </article>
+
+        <article class="accordion__item" data-index="2" role="listitem">
+          <div class="accordion__header" id="faq-btn-2" role="button" tabindex="0" aria-expanded="false" aria-controls="faq-panel-2">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="accent-bar" aria-hidden="true"></div>
+              <div class="title">
+                <div class="q">Can I customize the colors?</div>
+                <div class="meta">Easily change design tokens in :root</div>
+              </div>
+            </div>
+            <div class="icon" aria-hidden="true">＋</div>
+          </div>
+          <div id="faq-panel-2" class="accordion__panel" role="region" aria-labelledby="faq-btn-2">
+            <div class="accordion__panel-content">
+              Yes — the main colors and spacing are stored in CSS variables at the top of the file.
+              Adjusting them will update the look without changing markup or JS.
+            </div>
+          </div>
+        </article>
+
+        <article class="accordion__item" data-index="3" role="listitem">
+          <div class="accordion__header" id="faq-btn-3" role="button" tabindex="0" aria-expanded="false" aria-controls="faq-panel-3">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="accent-bar" aria-hidden="true"></div>
+              <div class="title">
+                <div class="q">Is it keyboard accessible?</div>
+                <div class="meta">Yes — focus and activation handled</div>
+              </div>
+            </div>
+            <div class="icon" aria-hidden="true">＋</div>
+          </div>
+          <div id="faq-panel-3" class="accordion__panel" role="region" aria-labelledby="faq-btn-3">
+            <div class="accordion__panel-content">
+              The headers are operable with Enter and Space and present clear focus outlines for keyboard users.
+              ARIA attributes announce state changes to assistive tech.
+            </div>
+          </div>
+        </article>
+
+        <article class="accordion__item" data-index="4" role="listitem">
+          <div class="accordion__header" id="faq-btn-4" role="button" tabindex="0" aria-expanded="false" aria-controls="faq-panel-4">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="accent-bar" aria-hidden="true"></div>
+              <div class="title">
+                <div class="q">Will content reflow smoothly on resize?</div>
+                <div class="meta">Panels adapt and recalculate heights</div>
+              </div>
+            </div>
+            <div class="icon" aria-hidden="true">＋</div>
+          </div>
+          <div id="faq-panel-4" class="accordion__panel" role="region" aria-labelledby="faq-btn-4">
+            <div class="accordion__panel-content">
+              Open panels recalculate their max-height on window resize so the animation remains smooth and accurate.
+            </div>
+          </div>
+        </article>
+
+        <!-- Removed extra items to keep the FAQ concise and focused -->
+
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /*
+      Enhanced accordion script:
+      - Works with elements that act as headers (role=button)
+      - Supports Enter/Space, click, and touch
+      - Ensures only one is open at a time
+      - Animates using max-height; updates on resize
+    */
+    (function(){
+        const cfg = {
+        accordionSelector: '#faqAccordion',
+        headerSelector: '.accordion__header',
+        panelSelector: '.accordion__panel',
+        iconSelector: '.icon',
+        defaultOpenIndex: null // set to 0..4 to open one by default
+      };
+
+      const accordion = document.querySelector(cfg.accordionSelector);
+      if(!accordion) return;
+
+      const headers = Array.from(accordion.querySelectorAll(cfg.headerSelector));
+
+      function getPanelForHeader(header){
+        const id = header.getAttribute('aria-controls');
+        if(id) return document.getElementById(id);
+        // fallback: nextElementSibling
+        return header.nextElementSibling;
+      }
+
+      function closeHeader(header){
+        const panel = getPanelForHeader(header);
+        header.setAttribute('aria-expanded','false');
+        header.parentElement.classList.remove('open');
+        if(panel){
+          panel.style.maxHeight = null;
+          panel.classList.remove('opening');
+        }
+        const icon = header.querySelector(cfg.iconSelector);
+        if(icon) icon.textContent = '＋';
+      }
+
+      function openHeader(header){
+        // close others
+        headers.forEach(h => { if(h !== header) closeHeader(h); });
+
+        const panel = getPanelForHeader(header);
+        header.setAttribute('aria-expanded','true');
+        header.parentElement.classList.add('open');
+        if(panel){
+          // force reflow then set maxHeight for transition
+          panel.classList.add('opening');
+          panel.style.maxHeight = panel.scrollHeight + 'px';
+        }
+        const icon = header.querySelector(cfg.iconSelector);
+        if(icon) icon.textContent = '−';
+      }
+
+      function toggleHeader(header){
+        const isOpen = header.getAttribute('aria-expanded') === 'true';
+        if(isOpen) closeHeader(header);
+        else openHeader(header);
+      }
+
+      headers.forEach((header, idx) => {
+        // ensure aria-controls exists
+        const panel = getPanelForHeader(header);
+        if(panel && !header.getAttribute('aria-controls')){
+          header.setAttribute('aria-controls', panel.id || `panel-${idx}`);
+        }
+
+        // Click / touch
+        header.addEventListener('click', (e) => {
+          e.preventDefault();
+          toggleHeader(header);
+        });
+
+        // Keyboard
+        header.addEventListener('keydown', (e) => {
+          if(e.key === 'Enter' || e.key === ' '){
+            e.preventDefault();
+            toggleHeader(header);
+          }
+          // optional: arrow navigation between headers
+          if(e.key === 'ArrowDown'){
+            e.preventDefault();
+            const next = headers[(idx + 1) % headers.length];
+            next.focus();
+          } else if(e.key === 'ArrowUp'){
+            e.preventDefault();
+            const prev = headers[(idx - 1 + headers.length) % headers.length];
+            prev.focus();
+          }
+        });
+      });
+
+      // default open
+      if(Number.isInteger(cfg.defaultOpenIndex) && headers[cfg.defaultOpenIndex]){
+        window.requestAnimationFrame(() => openHeader(headers[cfg.defaultOpenIndex]));
+      }
+
+      // update heights on resize
+      window.addEventListener('resize', () => {
+        headers.forEach(h => {
+          if(h.getAttribute('aria-expanded') === 'true'){
+            const p = getPanelForHeader(h);
+            if(p) p.style.maxHeight = p.scrollHeight + 'px';
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
